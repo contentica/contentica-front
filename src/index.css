@@ -19,3 +19,68 @@ body {
 p {
   margin: 0;
 }
+
+a {
+  color: #4834d4;
+  text-underline-offset: 0.18em;
+}
+
+.app-header, .app-nav, .app-account {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.app-header {
+  justify-content: space-between;
+  padding: 18px clamp(16px, 4vw, 48px);
+  border-bottom: 1px solid #e8e5f5;
+  background: #f9f8ff;
+}
+
+.app-header [aria-current="page"] {
+  font-weight: 700;
+}
+
+.auth-page {
+  max-width: 470px;
+}
+
+.auth-form,
+.auth-form label {
+  display: grid;
+  gap: 10px;
+}
+
+.auth-form {
+  gap: 16px;
+}
+
+.app-detail-title {
+  margin-top: 20px;
+}
+
+.app-material-list li {
+  margin: 12px 0;
+}
+
+.app-material-list label {
+  display: inline-block;
+  margin-left: 12px;
+}
+
+.app-pagination {
+  display: flex;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+[role="alert"] {
+  color: #99274c;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
