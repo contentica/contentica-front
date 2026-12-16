@@ -1,122 +1,81 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import { AllTrajectories } from './pages/AllTrajectories';
+import { AuthForm } from './pages/AuthForm';
+import { CreateTrajectory } from './pages/CreateTrajectory';
+import { PersonalTrajectories, PersonalTrajectory } from './pages/PersonalTrajectories';
+import { Library } from './pages/Library';
+import { Layout } from './Layout';
 
-function App() {
-  const [count, setCount] = useState(0)
+const tokenKey = 'contentica.session';
 
-  return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+function subscribeToHash(callback: () => void) {
+  window.addEventListener('hashchange', callback);
+  return () => window.removeEventListener('hashchange', callback);
 }
 
-export default App
+function currentHash() {
+  return window.location.hash.slice(1);
+}
+
+function App() {
+  const hash = useSyncExternalStore(subscribeToHash, currentHash);
+  const [countVersion, setCountVersion] = useState(0);
+  const [token, setToken] = useState(() => sessionStorage.getItem(tokenKey));
+  const [route, params] = hash.split('?');
+  const search = new URLSearchParams(params).get('q') ?? '';
+  const trajectoryId = route.match(/^trajectory\/(\d+)$/)?.[1];
+  const authRoute = !route || route === 'auth' || route === 'register';
+  const personal = route === 'mine' || route === 'favorites' || route === 'create' || trajectoryId;
+
+  function logout() {
+    sessionStorage.removeItem(tokenKey);
+    setToken(null);
+    window.location.hash = 'auth';
+  }
+
+  useEffect(() => {
+    function expire(event: Event) {
+      if (event instanceof CustomEvent && event.detail === token) logout();
+    }
+    window.addEventListener('contentica:session-expired', expire);
+    return () => window.removeEventListener('contentica:session-expired', expire);
+  }, [token]);
+
+  useEffect(() => { window.scrollTo(0, 0); }, [hash]);
+
+  function login(accessToken: string) {
+    sessionStorage.setItem(tokenKey, accessToken);
+    setToken(accessToken);
+    if (authRoute) window.location.replace('#mine');
+  }
+
+  if (!token && (authRoute || personal)) {
+    return <AuthForm key={route} register={route === 'register'} onLogin={login} />;
+  }
+
+  let page;
+  let active = 'all';
+  if (token && trajectoryId) {
+    active = 'mine';
+    page = <PersonalTrajectory key={trajectoryId} id={Number(trajectoryId)} token={token} />;
+  } else if (token && (route === 'mine' || authRoute)) {
+    active = 'mine';
+    page = <PersonalTrajectories token={token} />;
+  } else if (token && route === 'create') {
+    active = 'mine';
+    page = <CreateTrajectory token={token} onCreated={() => setCountVersion(n => n + 1)} />;
+  } else if (route === 'library' || (token && route === 'favorites')) {
+    active = route;
+    page = <Library key={hash} token={token} favorites={route === 'favorites'} search={search} />;
+  } else {
+    page = <AllTrajectories />;
+  }
+
+  return (
+    <Layout key={token} active={active} search={search} token={token} onLogout={logout} countVersion={countVersion}>
+      {page}
+    </Layout>
+  );
+}
+
+export default App;
