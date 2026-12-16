@@ -1,251 +1,100 @@
-import React, { useState } from 'react';
-import './AllTrajectories.css';
+import { useState } from 'react';
+import { api, errorMessage } from '../api';
+import type { Program, ProgramDetail, TrajectoryDetail } from '../api';
+import { useApiData } from '../useApiData';
+import { cardCount, loginLink } from './catalog';
+import { Filters, FormatIcon, Meta, Status, Tags } from './CatalogParts';
 
-interface Trajectory {
-  id: number;
-  category: 'Дизайн' | 'Продукт' | 'Проекты' | 'Карьера';
-  level: 'Без опыта' | 'Junior' | 'Middle' | 'Senior';
-  title: string;
-  description: string;
-  author: string;
-  likes: number;
-  isLiked: boolean;
-  isAdded: boolean;
-  cardsCount: number;
+interface Props {
+  token: string | null;
+  params: URLSearchParams;
+  id?: number;
+  onCreated: () => void;
 }
 
-const INITIAL_TRAJECTORIES: Trajectory[] = [
-  {
-    id: 1,
-    category: 'Продукт',
-    level: 'Junior',
-    title: 'Основы продуктового управления',
-    description: 'Концепция продуктового подхода основывается на понятии продукта. В процессе прохождения вы разберетесь...',
-    author: 'Роман Рыбкин',
-    likes: 102,
-    isLiked: false,
-    isAdded: false,
-    cardsCount: 26,
-  },
-  {
-    id: 2,
-    category: 'Дизайн',
-    level: 'Middle',
-    title: 'Дизайн интерфейсов',
-    description: 'Концепция продуктового подхода основывается на понятии продукта. В процессе прохождения вы разберетесь...',
-    author: 'Роман Рыбкин',
-    likes: 76,
-    isLiked: true,
-    isAdded: false,
-    cardsCount: 23,
-  },
-  {
-    id: 3,
-    category: 'Карьера',
-    level: 'Junior',
-    title: 'Все, что нужно знать про собеседования',
-    description: 'Концепция продуктового подхода основывается на понятии продукта. В процессе прохождения вы разберетесь...',
-    author: 'Роман Рыбкин',
-    likes: 98,
-    isLiked: false,
-    isAdded: true,
-    cardsCount: 15,
-  },
-  {
-    id: 4,
-    category: 'Карьера',
-    level: 'Senior',
-    title: 'Как управлять большой командой',
-    description: 'Концепция продуктового подхода основывается на понятии продукта. В процессе прохождения вы разберетесь...',
-    author: 'Роман Рыбкин',
-    likes: 54,
-    isLiked: false,
-    isAdded: false,
-    cardsCount: 10,
-  },
-  {
-    id: 5,
-    category: 'Карьера',
-    level: 'Middle',
-    title: 'Наставничество в IT',
-    description: 'Концепция продуктового подхода основывается на понятии продукта. В процессе прохождения вы разберетесь...',
-    author: 'Роман Рыбкин',
-    likes: 24,
-    isLiked: true,
-    isAdded: false,
-    cardsCount: 10,
-  },
-  {
-    id: 6,
-    category: 'Проекты',
-    level: 'Junior',
-    title: 'Полезное для тестировщиков',
-    description: 'Концепция продуктового подхода основывается на понятии продукта. В процессе прохождения вы разберетесь...',
-    author: 'Роман Рыбкин',
-    likes: 57,
-    isLiked: false,
-    isAdded: false,
-    cardsCount: 23,
-  },
-  {
-    id: 7,
-    category: 'Дизайн',
-    level: 'Middle',
-    title: 'Дизайн мобильных приложений',
-    description: 'Концепция продуктового подхода основывается на понятии продукта. В процессе прохождения вы разберетесь...',
-    author: 'Роман Рыбкин',
-    likes: 50,
-    isLiked: false,
-    isAdded: false,
-    cardsCount: 23,
-  },
-  {
-    id: 8,
-    category: 'Карьера',
-    level: 'Junior',
-    title: 'Навыки, необходимые разработчикам',
-    description: 'Концепция продуктового подхода основывается на понятии продукта. В процессе прохождения вы разберетесь...',
-    author: 'Роман Рыбкин',
-    likes: 0,
-    isLiked: false,
-    isAdded: false,
-    cardsCount: 23,
-  },
-];
+export function AllTrajectories({ token, params, id, onCreated }: Props) {
+  const direction = params.get('direction');
+  const programs = useApiData<Program[]>('/programs' + (direction ? '?direction=' + encodeURIComponent(direction) : ''),
+    undefined, { enabled: !id });
+  const detail = useApiData<ProgramDetail>('/programs/' + id, undefined, { enabled: !!id });
+  const imports = useApiData<Record<number, number>>('/trajectories/programs', token ?? undefined, { enabled: !!token });
+  const [busy, setBusy] = useState<number>();
+  const [error, setError] = useState('');
 
-const CATEGORIES = ['Все', 'Дизайн', 'Продукт', 'Проекты', 'Карьера'];
-const LEVELS = ['Все', 'Без опыта', 'Junior', 'Middle', 'Senior'];
-
-export const AllTrajectories: React.FC = () => {
-  const [trajectories, setTrajectories] = useState<Trajectory[]>(INITIAL_TRAJECTORIES);
-  const [selectedCategory, setSelectedCategory] = useState<string>('Все');
-  const [selectedLevel, setSelectedLevel] = useState<string>('Все');
-  const [selectedSkill, setSelectedSkill] = useState<string>('');
-
-  const toggleLike = (id: number) => {
-    setTrajectories((prev) =>
-      prev.map((item) =>
-        item.id === id
-          ? {
-              ...item,
-              isLiked: !item.isLiked,
-              likes: item.isLiked ? item.likes - 1 : item.likes + 1,
-            }
-          : item
-      )
-    );
-  };
-
-  const toggleAdd = (id: number) => {
-    setTrajectories((prev) =>
-      prev.map((item) =>
-        item.id === id ? { ...item, isAdded: !item.isAdded } : item
-      )
-    );
-  };
-
-  const getCategoryClass = (category: string) => {
-    switch (category) {
-      case 'Продукт': return 'product';
-      case 'Дизайн': return 'design';
-      case 'Карьера': return 'career';
-      case 'Проекты': return 'projects';
-      default: return '';
+  async function enroll(programId: number) {
+    if (!token || busy) return;
+    setBusy(programId);
+    setError('');
+    try {
+      const result = await api<TrajectoryDetail>('/trajectories/programs/' + programId, { token, method: 'PUT' });
+      onCreated();
+      window.location.assign('#trajectory/' + result.id);
+    } catch (failure) {
+      setError(errorMessage(failure));
+    } finally {
+      setBusy(undefined);
     }
-  };
+  }
 
-  const filteredTrajectories = trajectories.filter((item) => {
-    const matchCategory = selectedCategory === 'Все' || item.category === selectedCategory;
-    const matchLevel = selectedLevel === 'Все' || item.level === selectedLevel;
-    return matchCategory && matchLevel;
-  });
+  function action(program: Program) {
+    const existing = imports.data?.[program.id];
+    if (existing) return <a className="kb-button saved" href={'#trajectory/' + existing}>{id ? 'Перейти к обучению' : 'Добавлено ✓'}</a>;
+    if (!token) return <a className="kb-button" href={loginLink()}>+ Добавить</a>;
+    return <button className="kb-button" disabled={!!busy || imports.loading} onClick={() => void enroll(program.id)}>
+      {busy === program.id ? 'Добавляем…' : id ? 'Добавить в обучение' : '+ Добавить'}
+    </button>;
+  }
 
-  return (
-    <div className="trajectories-page">
-      <h1 className="page-title">Все траектории</h1>
-
-      <div className="filters-bar">
-        <div className="filter-group">
-          {CATEGORIES.map((cat) => (
-            <button
-              key={cat}
-              className={`filter-tab ${selectedCategory === cat ? 'active' : ''}`}
-              onClick={() => setSelectedCategory(cat)}
-            >
-              {cat}
-            </button>
-          ))}
-        </div>
-
-        <div className="filter-group">
-          {LEVELS.map((lvl) => (
-            <button
-              key={lvl}
-              className={`filter-tab ${selectedLevel === lvl ? 'active' : ''}`}
-              onClick={() => setSelectedLevel(lvl)}
-            >
-              {lvl}
-            </button>
-          ))}
-        </div>
-
-        <div className="filter-controls">
-          <select
-            className="skills-select"
-            value={selectedSkill}
-            onChange={(e) => setSelectedSkill(e.target.value)}
-          >
-            <option value="">Выбрать навыки</option>
-            <option value="product">Управление продуктом</option>
-            <option value="ux">UX/UI дизайн</option>
-            <option value="management">Управление командой</option>
-          </select>
-
-          <button className="btn-primary">
-            Показать {filteredTrajectories.length} траекторий
-          </button>
+  const program = detail.data;
+  const feedback = <>{error && <p role="alert">{error}</p>}{imports.error && <Status {...imports} />}</>;
+  if (id) return <main className="kb">
+    <Status {...detail}/>
+    {program && <>
+      <div className="kb-banner">
+        <div className="kb-wrap">
+          <a href="#all">Программы</a> / {program.direction.name}
+          <Meta item={program}/>
+          <h1>{program.title}</h1>
+          <p>{program.description}</p>
+          <span>Автор · Контентика</span>
         </div>
       </div>
-
-      <div className="trajectories-grid">
-        {filteredTrajectories.map((item) => (
-          <div key={item.id} className="trajectory-card">
-            <div>
-              <div className="card-header">
-                <div className="card-badges">
-                  <span className={`badge-category ${getCategoryClass(item.category)}`}>
-                    {item.category}
-                  </span>
-                  <span className="badge-level">{item.level}</span>
-                </div>
-                <button
-                  className={`like-btn ${item.isLiked ? 'liked' : ''}`}
-                  onClick={() => toggleLike(item.id)}
-                >
-                  <span>{item.isLiked ? '❤️' : '🤍'}</span>
-                  <span>{item.likes}</span>
-                </button>
-              </div>
-
-              <h3 className="card-title">{item.title}</h3>
-              <p className="card-desc">{item.description}</p>
-            </div>
-
-            <div>
-              <div className="card-author">{item.author}</div>
-              <div className="card-footer">
-                <button
-                  className={item.isAdded ? 'btn-added' : 'btn-add'}
-                  onClick={() => toggleAdd(item.id)}
-                >
-                  {item.isAdded ? 'Добавлено' : '+ Добавить'}
-                </button>
-                <span className="cards-count">{item.cardsCount} карточек</span>
-              </div>
-            </div>
-          </div>
-        ))}
+      <div className="kb-wrap kb-detail">
+        <div>
+          <h2>Все материалы направления</h2>
+          <details open className="kb-box kb-module">
+            <summary>{program.direction.name} · {cardCount(program.items.length)}</summary>
+            {program.items.map(({ material: card }) =>
+              <a key={card.id} className="kb-step" href={'#material/' + card.id + '?program=' + id}>
+                <FormatIcon format={card.format}/><div>{card.title}<Meta item={card}/></div><span>›</span>
+              </a>)}
+          </details>
+        </div>
+        <aside className="kb-box kb-side">
+          <h3>Программа обучения</h3>
+          <Meta item={program}/><Tags tags={program.tags}/>
+          {feedback}{action(program)}
+        </aside>
       </div>
+    </>}
+  </main>;
+
+  const skills = [...new Set(programs.data?.flatMap(p => p.tags))].sort();
+  const results = programs.data?.filter(p => (!params.get('level') || p.level === params.get('level')) &&
+    (!params.get('skill') || p.tags.includes(params.get('skill')!)));
+  return <main className="kb kb-wrap">
+    <h1>Все траектории</h1>
+    <Filters route="all" params={params} skills={skills} count={results?.length}/>
+    <Status {...programs}/>{feedback}
+    {results?.length === 0 && <p>Программ с такими параметрами пока нет. <a href="#all">Сбросить фильтры</a></p>}
+    <div className="kb-grid programs">
+      {results?.map(p => <article key={p.id} className="kb-box kb-program">
+        <Meta item={p}/>
+        <h3><a href={'#program/' + p.id}>{p.title}</a></h3>
+        <p>{p.description}</p>
+        <div>Контентика</div>
+        <div className="kb-row">{action(p)}<small>{cardCount(p.total_items)}</small></div>
+      </article>)}
     </div>
-  );
-};
+  </main>;
+}

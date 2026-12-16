@@ -17,11 +17,13 @@ export interface Material {
   description: string;
   url: string;
   tags: string[];
+  format: 'article' | 'video' | 'course' | 'book';
   level: 'beginner' | 'intermediate' | 'advanced';
   direction: Direction;
 }
 
 export interface Trajectory {
+  source_program_id: number | null;
   id: number;
   title: string;
   description: string;
@@ -32,6 +34,20 @@ export interface Trajectory {
 
 export interface TrajectoryDetail extends Trajectory {
   items: Array<{ material: Material; position: number; completed_at: string | null }>;
+}
+
+export interface Program {
+  id: number;
+  title: string;
+  description: string;
+  level: Material['level'];
+  direction: Direction;
+  total_items: number;
+  tags: string[];
+}
+
+export interface ProgramDetail extends Program {
+  items: Array<{ material: Material; position: number }>;
 }
 
 type Options = RequestInit & { token?: string; json?: unknown };
