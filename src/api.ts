@@ -16,6 +16,7 @@ export interface Material {
   title: string;
   description: string;
   url: string;
+  tags: string[];
   level: 'beginner' | 'intermediate' | 'advanced';
   direction: Direction;
 }
@@ -51,8 +52,13 @@ export async function api<T>(path: string, { token, json, ...options }: Options 
     throw new Error('Сервер недоступен. Проверьте подключение и повторите.', { cause: error });
   }
   if (!response.ok) {
-    if (response.status === 401 && token) window.dispatchEvent(new Event('contentica:session-expired'));
+    if (response.status === 401 && token) {
+      window.dispatchEvent(new CustomEvent('contentica:session-expired', { detail: token }));
+    }
     const body = await response.json().catch(() => null);
+    if (path === '/auth/register' && response.status === 422) {
+      throw new Error('Проверьте адрес электронной почты, имя и длину пароля.');
+    }
     throw new Error(typeof body?.detail === 'string' ? body.detail : `Ошибка сервера (${response.status})`);
   }
   return response.status === 204 ? undefined as T : response.json() as Promise<T>;

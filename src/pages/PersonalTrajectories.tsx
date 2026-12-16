@@ -13,10 +13,13 @@ export function PersonalTrajectories({ token }: { token: string }) {
 
   return (
     <main className="trajectories-page">
-      <h1 className="page-title">Мои траектории</h1>
+      <div className="personal-heading">
+        <h1 className="page-title">Мои траектории</h1>
+        <a className="btn-primary" href="#create">Создать траекторию</a>
+      </div>
       {loading && <p role="status">Загружаем траектории…</p>}
       {error && <p role="alert">{error} <button onClick={reload}>Повторить</button></p>}
-      {data?.total === 0 && <p>У вас пока нет траекторий. <a href="#create">Создать траекторию</a></p>}
+      {data?.total === 0 && <p>У вас пока нет траекторий.</p>}
       {data && (
         <div className="trajectories-grid">
           {data.items.map((item) => (

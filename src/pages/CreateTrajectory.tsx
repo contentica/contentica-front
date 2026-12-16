@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { api, errorMessage } from '../api';
 import type { Direction, Material, Page, TrajectoryDetail } from '../api';
 import { useApiData } from '../useApiData';
+import { useMaterials } from '../useMaterials';
 import './CreateTrajectory.css';
 
 const pageSize = 12;
@@ -9,26 +10,14 @@ const levels = { beginner: 'Junior', intermediate: 'Middle', advanced: 'Senior' 
 const directionStyles: Record<string, string> = { frontend: 'product', backend: 'projects', design: 'design' };
 const DIFFICULTIES = ['Junior', 'Middle', 'Senior'];
 
-type Bookmarks = { token: string; ids: Set<number> };
-
-async function loadBookmarks(token: string, signal: AbortSignal) {
-  const ids = new Set<number>();
-  for (let offset = 0; ; offset += 100) {
-    const page = await api<Page<Material>>('/favorites?limit=100&offset=' + offset, { token, signal });
-    page.items.forEach((card) => ids.add(card.id));
-    if (offset + page.items.length >= page.total || page.items.length === 0) return ids;
-  }
-}
-
-export function CreateTrajectory({ token }: { token: string | null }) {
+export function CreateTrajectory({ token, onCreated }: { token: string; onCreated: () => void }) {
   const [trajectoryType, setTrajectoryType] = useState<'own' | 'public'>('own');
   const [title, setTitle] = useState('');
   const [selectedDirection, setSelectedDirection] = useState('');
   const [selectedDifficulty, setSelectedDifficulty] = useState('');
   const [addedCardIds, setAddedCardIds] = useState<number[]>([]);
   const [offset, setOffset] = useState(0);
-  const [bookmarks, setBookmarks] = useState<Bookmarks>();
-  const [favoriteBusy, setFavoriteBusy] = useState(false);
+  const favorites = useMaterials(token, false);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
@@ -37,45 +26,12 @@ export function CreateTrajectory({ token }: { token: string | null }) {
   const query = new URLSearchParams({ limit: String(pageSize), offset: String(offset) });
   if (selectedDirection) query.set('direction', selectedDirection);
   const materials = useApiData<Page<Material>>('/materials?' + query);
-  const favoriteIds = bookmarks?.token === token ? bookmarks.ids : null;
-
-  useEffect(() => {
-    if (!token) return;
-    const controller = new AbortController();
-    loadBookmarks(token, controller.signal).then(
-      (ids) => { if (!controller.signal.aborted) setBookmarks({ token, ids }); },
-      (failure: unknown) => { if (!controller.signal.aborted) setError(errorMessage(failure)); },
-    );
-    return () => controller.abort();
-  }, [token]);
 
   const toggleCard = (id: number) => {
     setAddedCardIds((prev) =>
       prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
     );
   };
-
-  async function toggleBookmark(id: number) {
-    setError('');
-    if (!token) {
-      setError('Для сохранения в избранное нужна активная сессия.');
-      return;
-    }
-    if (!favoriteIds || favoriteBusy) return;
-    const added = favoriteIds.has(id);
-    setFavoriteBusy(true);
-    try {
-      await api('/favorites/' + id, { token, method: added ? 'DELETE' : 'PUT' });
-      const ids = new Set(favoriteIds);
-      if (added) ids.delete(id);
-      else ids.add(id);
-      setBookmarks({ token, ids });
-    } catch (failure) {
-      setError(errorMessage(failure));
-    } finally {
-      setFavoriteBusy(false);
-    }
-  }
 
   const handleReset = () => {
     setTitle('');
@@ -100,16 +56,13 @@ export function CreateTrajectory({ token }: { token: string | null }) {
       setError('Публикация траектории пока недоступна.');
       return;
     }
-    if (!token) {
-      setError('Для сохранения траектории нужна активная сессия.');
-      return;
-    }
     setSaving(true);
     try {
       const result = await api<TrajectoryDetail>('/trajectories', {
         token, method: 'POST', json: { title: title.trim(), material_ids: addedCardIds },
       });
       handleReset();
+      onCreated();
       setSavedId(result.id);
       setNotice('Траектория сохранена.');
     } catch (failure) {
@@ -197,6 +150,7 @@ export function CreateTrajectory({ token }: { token: string | null }) {
         <label className="step-label">
           {trajectoryType === 'public' ? '4. Добавьте карточки' : '3. Добавьте карточки'}
         </label>
+        {favorites.error && <p role="alert">{favorites.error} <button type="button" onClick={favorites.retry}>Повторить</button></p>}
         {materials.loading && <p role="status">Загружаем карточки…</p>}
         {materials.error && <p role="alert">{materials.error} <button type="button" onClick={materials.reload}>Повторить</button></p>}
         {directions.error && <p role="alert">{directions.error} <button type="button" onClick={directions.reload}>Повторить</button></p>}
@@ -204,7 +158,7 @@ export function CreateTrajectory({ token }: { token: string | null }) {
         <div className="materials-grid">
           {materials.data?.items.map((card) => {
             const isAdded = addedCardIds.includes(card.id);
-            const isBookmarked = favoriteIds?.has(card.id) ?? false;
+            const isBookmarked = favorites.bookmarks?.has(card.id) ?? false;
             return (
               <div key={card.id} className="material-card">
                 <div>
@@ -229,9 +183,9 @@ export function CreateTrajectory({ token }: { token: string | null }) {
                   <button
                     type="button"
                     className="bookmark-btn"
-                    disabled={favoriteBusy || (token !== null && favoriteIds === null)}
+                    disabled={favorites.disabled}
                     aria-label={isBookmarked ? 'Убрать из избранного' : 'В избранное'}
-                    onClick={() => void toggleBookmark(card.id)}
+                    onClick={() => void favorites.toggle(card)}
                   >
                     {isBookmarked ? '🔖' : '📑'}
                   </button>
