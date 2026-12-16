@@ -25,24 +25,6 @@ a {
   text-underline-offset: 0.18em;
 }
 
-.app-header, .app-nav, .app-account {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 16px;
-}
-
-.app-header {
-  justify-content: space-between;
-  padding: 18px clamp(16px, 4vw, 48px);
-  border-bottom: 1px solid #e8e5f5;
-  background: #f9f8ff;
-}
-
-.app-header [aria-current="page"] {
-  font-weight: 700;
-}
-
 .auth-page {
   max-width: 470px;
 }

@@ -1,10 +1,8 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { AllTrajectories, ProgramPage } from './pages/AllTrajectories';
+import { AllTrajectories } from './pages/AllTrajectories';
 import { AuthForm } from './pages/AuthForm';
 import { CreateTrajectory } from './pages/CreateTrajectory';
 import { PersonalTrajectories, PersonalTrajectory } from './pages/PersonalTrajectories';
-import { useApiData } from './useApiData';
-import type { User } from './api';
 
 const tokenKey = 'contentica.session';
 
@@ -14,18 +12,12 @@ function subscribeToHash(callback: () => void) {
 }
 
 function currentHash() {
-  return window.location.hash.slice(1) || 'programs';
-}
-
-function Account({ token, onLogout }: { token: string; onLogout: () => void }) {
-  const { data } = useApiData<User>('/users/me', token);
-  return <div className="app-account">{data && <span>{data.username}</span>}<button onClick={onLogout}>Выйти</button></div>;
+  return window.location.hash.slice(1) || 'all';
 }
 
 function App() {
   const route = useSyncExternalStore(subscribeToHash, currentHash);
   const [token, setToken] = useState(() => sessionStorage.getItem(tokenKey));
-  const programId = route.match(/^program\/(\d+)$/)?.[1];
   const trajectoryId = route.match(/^trajectory\/(\d+)$/)?.[1];
 
   function logout() {
@@ -45,32 +37,26 @@ function App() {
   }
 
   let page;
-  if (route === 'auth' || (!token && (route === 'mine' || route === 'create' || trajectoryId))) {
+  if (route === 'auth' || (!token && (route === 'mine' || trajectoryId))) {
     page = <AuthForm onLogin={login} />;
   } else if (token && trajectoryId) {
     page = <PersonalTrajectory key={token + trajectoryId} id={Number(trajectoryId)} token={token} />;
   } else if (token && route === 'mine') {
     page = <PersonalTrajectories key={token} token={token} />;
-  } else if (token && route === 'create') {
-    page = <CreateTrajectory token={token} onCreated={(id) => { window.location.hash = 'trajectory/' + id; }} />;
-  } else if (programId) {
-    page = <ProgramPage id={Number(programId)} />;
+  } else if (route === 'create') {
+    page = <CreateTrajectory token={token} />;
   } else {
     page = <AllTrajectories />;
   }
 
   return (
-    <>
-      <header className="app-header">
-        <nav className="app-nav" aria-label="Основное меню">
-          <a href="#programs" aria-current={route === 'programs' || programId ? 'page' : undefined}>Программы</a>
-          <a href="#mine" aria-current={route === 'mine' || trajectoryId ? 'page' : undefined}>Мои траектории</a>
-          <a href="#create" aria-current={route === 'create' ? 'page' : undefined}>Создать траекторию</a>
-        </nav>
-        {token ? <Account token={token} onLogout={logout} /> : <a href="#auth">Войти</a>}
-      </header>
+    <div>
+      <div style={{ padding: '12px 40px', background: '#f3f4f6', display: 'flex', gap: '12px' }}>
+        <button onClick={() => { window.location.hash = 'all'; }}>Все траектории</button>
+        <button onClick={() => { window.location.hash = 'create'; }}>Создание траектории</button>
+      </div>
       {page}
-    </>
+    </div>
   );
 }
 

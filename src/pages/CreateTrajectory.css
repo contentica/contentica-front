@@ -234,6 +234,8 @@
   padding: 16px 40px;
   display: flex;
   justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
   gap: 16px;
   z-index: 100;
 }

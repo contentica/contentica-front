@@ -20,17 +20,6 @@ export interface Material {
   direction: Direction;
 }
 
-export interface Program {
-  id: number;
-  title: string;
-  description: string;
-  direction: Direction;
-}
-
-export interface ProgramDetail extends Program {
-  items: Array<{ material: Material; position: number }>;
-}
-
 export interface Trajectory {
   id: number;
   title: string;
@@ -42,12 +31,6 @@ export interface Trajectory {
 
 export interface TrajectoryDetail extends Trajectory {
   items: Array<{ material: Material; position: number; completed_at: string | null }>;
-}
-
-export interface User {
-  id: number;
-  email: string;
-  username: string;
 }
 
 type Options = RequestInit & { token?: string; json?: unknown };
