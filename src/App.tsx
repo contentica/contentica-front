@@ -5,6 +5,7 @@ import { CreateTrajectory } from './pages/CreateTrajectory';
 import { PersonalTrajectories, PersonalTrajectory } from './pages/PersonalTrajectories';
 import { Library } from './pages/Library';
 import { Layout } from './Layout';
+import './pages/AllTrajectories.css';
 
 const tokenKey = 'contentica.session';
 
@@ -22,7 +23,11 @@ function App() {
   const [countVersion, setCountVersion] = useState(0);
   const [token, setToken] = useState(() => sessionStorage.getItem(tokenKey));
   const [route, params] = hash.split('?');
-  const search = new URLSearchParams(params).get('q') ?? '';
+  const filters = new URLSearchParams(params);
+  const search = filters.get('q') ?? '';
+  const materialId = Number(route.match(/^material\/([1-9]\d*)$/)?.[1]);
+  const programId = Number(route.match(/^program\/([1-9]\d*)$/)?.[1]);
+  const refreshCount = () => setCountVersion(n => n + 1);
   const trajectoryId = route.match(/^trajectory\/(\d+)$/)?.[1];
   const authRoute = !route || route === 'auth' || route === 'register';
   const personal = route === 'mine' || route === 'favorites' || route === 'create' || trajectoryId;
@@ -46,7 +51,8 @@ function App() {
   function login(accessToken: string) {
     sessionStorage.setItem(tokenKey, accessToken);
     setToken(accessToken);
-    if (authRoute) window.location.replace('#mine');
+    const next = filters.get('next');
+    if (authRoute) window.location.replace(next && /^(library|material\/\d+|program\/\d+|all)(\?|$)/.test(next) ? '#' + next : '#mine');
   }
 
   if (!token && (authRoute || personal)) {
@@ -57,18 +63,20 @@ function App() {
   let active = 'all';
   if (token && trajectoryId) {
     active = 'mine';
-    page = <PersonalTrajectory key={trajectoryId} id={Number(trajectoryId)} token={token} />;
+    page = <PersonalTrajectory key={hash} id={Number(trajectoryId)} token={token}
+      edit={filters.has('edit')} onDeleted={refreshCount}/>;
   } else if (token && (route === 'mine' || authRoute)) {
     active = 'mine';
     page = <PersonalTrajectories token={token} />;
   } else if (token && route === 'create') {
     active = 'mine';
-    page = <CreateTrajectory token={token} onCreated={() => setCountVersion(n => n + 1)} />;
-  } else if (route === 'library' || (token && route === 'favorites')) {
-    active = route;
-    page = <Library key={hash} token={token} favorites={route === 'favorites'} search={search} />;
+    page = <CreateTrajectory key={hash} token={token} onCreated={refreshCount} initialId={Number(filters.get('material'))}/>;
+  } else if (materialId || route === 'library' || (token && route === 'favorites')) {
+    const favorites = route === 'favorites' || !!filters.get('from')?.startsWith('favorites?');
+    active = favorites ? 'favorites' : filters.has('program') ? 'all' : 'library';
+    page = <Library key={hash} token={token} favorites={favorites} params={filters} id={materialId || undefined}/>;
   } else {
-    page = <AllTrajectories />;
+    page = <AllTrajectories key={hash} token={token} params={filters} id={programId || undefined} onCreated={refreshCount}/>;
   }
 
   return (

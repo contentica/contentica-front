@@ -139,22 +139,9 @@
 }
 
 .site-content { margin-left: var(--side); overflow-wrap: anywhere; }
-.site-content .trajectories-page, .site-content .create-page { background: transparent; }
+.site-content .create-page { background: transparent; }
 .site-content .bottom-bar { left: var(--side); }
-.site-content .filter-group, .site-content .filter-controls,
 .site-content .level-pills { flex-wrap: wrap; }
-.site-content .trajectories-grid { grid-template-columns: repeat(auto-fill, minmax(min(245px, 100%), 1fr)); }
-.site-content .trajectory-card { min-width: 0; }
-.site-content .trajectory-card:only-child { max-width: 430px; }
-.personal-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
-.personal-heading .page-title { margin: 0; }
-.personal-heading a { text-decoration: none; }
-.library-card .bookmark-btn { color: #5339bb; padding: 8px; display: flex; }
-.library-card .material-meta { margin-bottom: 4px; }
-.library-card .card-desc { margin-bottom: 0; }
-.library-card .material-title a { color: #111827; text-decoration: none; }
-.library-card .material-title a:hover { color: #5339bb; text-decoration: underline; }
-
 .site-drawer {
   margin: 0;
   height: 100dvh;
@@ -191,8 +178,7 @@
   .site-header { grid-template-columns: auto 1fr auto; gap: 8px 14px; height: auto; padding: 10px 16px 12px; }
   .site-search { grid-row: 2; grid-column: 1 / -1; height: 40px; }
   .site-search input { font-size: 13px; padding-left: 12px; }
-  .site-content .trajectories-page { padding: 24px 16px; }
   .site-content .bottom-bar { padding: 12px; gap: 8px; }
   .bottom-bar button { padding: 12px 24px; }
-  .site-content .page-title, .site-content .create-title { font-size: 26px; }
+  .site-content .create-title { font-size: 26px; }
 }

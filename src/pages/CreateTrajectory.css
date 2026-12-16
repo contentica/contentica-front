@@ -222,6 +222,22 @@
   cursor: pointer;
 }
 
+.create-page .btn-added, .create-page .btn-add, .create-page > button {
+  border: none;
+  border-radius: 8px;
+  padding: 9px 16px;
+  margin-right: 8px;
+  color: white;
+  background: #5339bb;
+  font: 500 14px var(--brand-font);
+  cursor: pointer;
+}
+
+.create-page .btn-added {
+  color: #226533;
+  background: #e3f7e1;
+}
+
 /* Фиксированный футер */
 .bottom-bar {
   position: fixed;

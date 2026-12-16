@@ -1,8 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { useApiData } from './useApiData';
 import type { Page, Trajectory } from './api';
 import './Layout.css';
+
+const compactSearch = window.matchMedia('(max-width: 580px), (min-width: 721px) and (max-width: 960px)');
+function subscribeToWidth(callback: () => void) {
+  compactSearch.addEventListener('change', callback);
+  return () => compactSearch.removeEventListener('change', callback);
+}
 
 const links = [
   { id: 'mine', label: 'Мои траектории', icon: <><circle cx="5" cy="5" r="2"/><circle cx="19" cy="19" r="2"/><path d="M5 7v10a3.5 3.5 0 0 0 7 0V7a3.5 3.5 0 0 1 7 0v10"/></> },
@@ -79,11 +85,17 @@ export function Layout({ active, token, search, children, onLogout, countVersion
     enabled: !!token, version: countVersion,
   });
   const drawer = useRef<HTMLDialogElement>(null);
+  const compact = useSyncExternalStore(subscribeToWidth, () => compactSearch.matches);
 
   function find(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const q = String(new FormData(e.currentTarget).get('q')).trim();
-    window.location.hash = q ? 'library?' + new URLSearchParams({ q }) : 'library';
+    const [page, query] = window.location.hash.slice(1).split('?');
+    const params = new URLSearchParams(page === 'library' ? query : '');
+    params.delete('page');
+    if (q) params.set('q', q);
+    else params.delete('q');
+    window.location.hash = params.size ? 'library?' + params : 'library';
   }
 
   return (
@@ -97,7 +109,7 @@ export function Layout({ active, token, search, children, onLogout, countVersion
         <a className="wordmark" href="#all">Контентика</a>
         <form className="site-search" role="search" onSubmit={find}>
           <input key={active + search} type="search" name="q" maxLength={120} defaultValue={search}
-            placeholder="Поиск по карточкам, направлениям и навыкам" aria-label="Поиск по базе знаний" />
+            placeholder={compact ? 'Поиск по базе знаний' : 'Поиск по карточкам, направлениям и навыкам'} aria-label="Поиск по базе знаний" />
           <button type="submit" aria-label="Найти">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
               <circle cx="10.5" cy="10.5" r="8.5" /><path d="m17 17 5 5" />

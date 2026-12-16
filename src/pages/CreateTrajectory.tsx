@@ -10,14 +10,16 @@ const levels = { beginner: 'Junior', intermediate: 'Middle', advanced: 'Senior' 
 const directionStyles: Record<string, string> = { frontend: 'product', backend: 'projects', design: 'design' };
 const DIFFICULTIES = ['Junior', 'Middle', 'Senior'];
 
-export function CreateTrajectory({ token, onCreated }: { token: string; onCreated: () => void }) {
+export function CreateTrajectory({ token, onCreated, initialId }: { token: string; onCreated: () => void; initialId: number }) {
   const [trajectoryType, setTrajectoryType] = useState<'own' | 'public'>('own');
   const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
   const [selectedDirection, setSelectedDirection] = useState('');
   const [selectedDifficulty, setSelectedDifficulty] = useState('');
-  const [addedCardIds, setAddedCardIds] = useState<number[]>([]);
+  const [addedCardIds, setAddedCardIds] = useState<number[]>(initialId ? [initialId] : []);
+  const initial = useApiData<Material>('/materials/' + initialId, undefined, { enabled: !!initialId });
   const [offset, setOffset] = useState(0);
-  const favorites = useMaterials(token, false);
+  const favorites = useMaterials(token);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
@@ -35,6 +37,7 @@ export function CreateTrajectory({ token, onCreated }: { token: string; onCreate
 
   const handleReset = () => {
     setTitle('');
+    setDescription('');
     setSelectedDirection('');
     setSelectedDifficulty('');
     setAddedCardIds([]);
@@ -59,7 +62,7 @@ export function CreateTrajectory({ token, onCreated }: { token: string; onCreate
     setSaving(true);
     try {
       const result = await api<TrajectoryDetail>('/trajectories', {
-        token, method: 'POST', json: { title: title.trim(), material_ids: addedCardIds },
+        token, method: 'POST', json: { title: title.trim(), description, material_ids: addedCardIds },
       });
       handleReset();
       onCreated();
@@ -105,6 +108,8 @@ export function CreateTrajectory({ token, onCreated }: { token: string; onCreate
           value={title}
           onChange={(e) => setTitle(e.target.value)}
         />
+        <input className="name-input" placeholder="Описание (необязательно)" aria-label="Описание"
+          value={description} maxLength={2000} onChange={e => setDescription(e.target.value)}/>
       </div>
 
       {/* Шаг 2 */}
@@ -150,6 +155,9 @@ export function CreateTrajectory({ token, onCreated }: { token: string; onCreate
         <label className="step-label">
           {trajectoryType === 'public' ? '4. Добавьте карточки' : '3. Добавьте карточки'}
         </label>
+        <p className="chosen-cards">Выбрано карточек · {addedCardIds.length}
+          {initial.data && addedCardIds.includes(initialId) && <button className="text-button" onClick={() => toggleCard(initialId)}>
+            {initial.data.title} ×</button>}</p>
         {favorites.error && <p role="alert">{favorites.error} <button type="button" onClick={favorites.retry}>Повторить</button></p>}
         {materials.loading && <p role="status">Загружаем карточки…</p>}
         {materials.error && <p role="alert">{materials.error} <button type="button" onClick={materials.reload}>Повторить</button></p>}

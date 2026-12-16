@@ -2,19 +2,16 @@ import { useEffect, useState } from 'react';
 import { api, errorMessage } from './api';
 import type { Material, Page } from './api';
 
-// The API paginates both collections. Search also matches skills and direction
-// names, which the catalog's title/description query doesn't cover.
-async function loadCards(path: string, signal: AbortSignal, token?: string) {
+async function loadBookmarks(signal: AbortSignal, token: string) {
   const items: Material[] = [];
   while (true) {
-    const page = await api<Page<Material>>(path + '?limit=100&offset=' + items.length, { token, signal });
+    const page = await api<Page<Material>>('/favorites?limit=100&offset=' + items.length, { token, signal });
     items.push(...page.items);
     if (!page.items.length || items.length >= page.total) return items;
   }
 }
 
-export function useMaterials(token: string | null, includeCatalog: boolean) {
-  const [catalog, setCatalog] = useState<Material[]>();
+export function useMaterials(token: string | null) {
   const [bookmarks, setBookmarks] = useState<Map<number, Material>>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -26,18 +23,13 @@ export function useMaterials(token: string | null, includeCatalog: boolean) {
     function failed(reason: unknown) {
       if (!signal.aborted) setError(errorMessage(reason));
     }
-    if (includeCatalog) {
-      loadCards('/materials', signal).then(items => {
-        if (!signal.aborted) setCatalog(items);
-      }, failed);
-    }
     if (token) {
-      loadCards('/favorites', signal, token).then(items => {
+      loadBookmarks(signal, token).then(items => {
         if (!signal.aborted) setBookmarks(new Map(items.map(item => [item.id, item])));
       }, failed);
     }
     return () => controller.abort();
-  }, [token, includeCatalog, attempt]);
+  }, [token, attempt]);
 
   async function toggle(card: Material) {
     if (!token || !bookmarks || busy) return;
@@ -58,7 +50,7 @@ export function useMaterials(token: string | null, includeCatalog: boolean) {
   }
 
   return {
-    catalog, bookmarks, error, toggle,
+    bookmarks, error, toggle,
     disabled: busy || (!!token && !bookmarks),
     retry() {
       setError('');
