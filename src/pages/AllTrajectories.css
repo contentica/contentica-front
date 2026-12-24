@@ -204,3 +204,14 @@
   .kb-filters .kb-tabs { flex: 1 1 100%; justify-content: space-around; }
   .kb-filters .kb-button { flex: 1; }
 }
+.kb-heart {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px;
+  color: #b0adba;
+  background: none;
+  transition: transform 0.15s ease, color 0.15s ease;
+}
+.kb-heart:hover { color: #ff5a5f; }
+.kb-heart[aria-pressed=true] { color: #ff5a5f; }
+.kb-fav-programs { margin-bottom: 36px; }

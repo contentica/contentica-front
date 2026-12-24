@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { api, errorMessage } from '../api';
-import type { Material, Page, ProgramDetail, Trajectory } from '../api';
+import type { Material, Page, Program, ProgramDetail, Trajectory } from '../api';
 import { useMaterials } from '../useMaterials';
 import { useApiData } from '../useApiData';
+import { useFavoritePrograms } from '../hooks/useFavoritePrograms';
 import { cardCount, link, loginLink, source } from './catalog';
 import { Filters, FormatIcon, Meta, Modal, Status, Tags } from './CatalogParts';
 
@@ -61,6 +62,7 @@ function ReadingList({ program, current }: { program: ProgramDetail; current: nu
 export function Library({ token, favorites, params, id }: Props) {
   const [adding, setAdding] = useState<Material>();
   const { bookmarks, error, toggle, disabled, retry } = useMaterials(token);
+  const favPrograms = useFavoritePrograms();
   const route = favorites ? 'favorites' : 'library';
   const page = Math.max(1, Math.min(100000, parseInt(params.get('page') || '1', 10) || 1));
   const size = 12;
@@ -74,6 +76,14 @@ export function Library({ token, favorites, params, id }: Props) {
   const detail = useApiData<Material>('/materials/' + id, undefined, { enabled: !!id });
   const programId = Number(params.get('program'));
   const program = useApiData<ProgramDetail>('/programs/' + programId, undefined, { enabled: !!id && programId > 0 });
+  const allPrograms = useApiData<Program[]>('/programs', undefined, { enabled: !id && favorites && favPrograms.ids.length > 0 });
+  const savedPrograms = favorites
+    ? (allPrograms.data ?? []).filter(p =>
+        favPrograms.has(p.id) &&
+        (!params.get('direction') || p.direction.slug === params.get('direction')) &&
+        (!params.get('level') || p.level === params.get('level')))
+    : [];
+
   const saved = favorites && bookmarks ? [...bookmarks.values()].filter(c =>
     (!params.get('direction') || c.direction.slug === params.get('direction')) &&
     (!params.get('level') || c.level === params.get('level')) &&
@@ -133,12 +143,57 @@ export function Library({ token, favorites, params, id }: Props) {
     <Filters route={route} params={params} count={total}/>
     {feedback}
     {!favorites && <Status {...catalog}/>}
+
+    {favorites && savedPrograms.length > 0 && (
+      <section style={{ marginBottom: '28px' }}>
+        <h2>Избранные программы ({savedPrograms.length})</h2>
+        <div className="kb-grid programs">
+          {savedPrograms.map(p => (
+            <article key={p.id} className="kb-box kb-program">
+              <div className="kb-between">
+                <Meta item={p}/>
+                <button
+                  type="button"
+                  aria-pressed={true}
+                  aria-label="Убрать программу из избранного"
+                  onClick={() => favPrograms.toggle(p.id)}
+                  style={{
+                    background: 'transparent',
+                    border: 'none',
+                    padding: '4px',
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    color: '#ff5a5f',
+                  }}
+                >
+                  <svg width="20" height="20" viewBox="0 0 24 24"
+                    fill="#ff5a5f" stroke="#ff5a5f" strokeWidth="1.8"
+                    strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+                  </svg>
+                </button>
+              </div>
+              <h3><a href={'#program/' + p.id}>{p.title}</a></h3>
+              <p>{p.description}</p>
+              <div>Контентика</div>
+              <div className="kb-row">
+                <a className="kb-button" href={'#program/' + p.id}>Открыть</a>
+                <small>{cardCount(p.total_items)}</small>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+    )}
+
+    {favorites && savedPrograms.length > 0 && <h2>Избранные материалы</h2>}
     {favorites && !error && !saved && <p role="status">Загрузка…</p>}
     {total !== undefined && <div className="kb-results" role="status">
       {params.get('q') && 'Поиск по «' + params.get('q') + '» · '}
       {params.get('tag') && '#' + params.get('tag') + ' · '}{cardCount(total)}
     </div>}
-    {items?.length === 0 && <p>{favorites && !bookmarks?.size ? 'У вас пока нет сохранённых карточек.' : 'Карточек по запросу нет.'}{' '}
+    {items?.length === 0 && savedPrograms.length === 0 && <p>{favorites && !bookmarks?.size ? 'У вас пока нет сохранённых карточек и программ.' : 'Карточек по запросу нет.'}{' '}
       <a href="#library">Все карточки</a></p>}
     <div className="kb-grid">
       {items?.map(card => <article key={card.id} className="kb-box kb-card">
