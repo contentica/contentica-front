@@ -22,3 +22,5 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+test-results/gui-and-regression-GUI-UI--cce65-го-скролла-и-ошибок-консоли-Mobile-Chrome/trace.zip
+test-results/gui-and-regression-GUI-UI--ea5fa-раняется-после-перезагрузки-Mobile-Chrome/trace.zip
