@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { api, errorMessage } from '../api';
 import type { Program, ProgramDetail, TrajectoryDetail } from '../api';
 import { useApiData } from '../useApiData';
+import { useFavoritePrograms } from '../hooks/useFavoritePrograms';
 import { cardCount, loginLink } from './catalog';
 import { Filters, FormatIcon, Meta, Status, Tags } from './CatalogParts';
 
@@ -18,6 +19,7 @@ export function AllTrajectories({ token, params, id, onCreated }: Props) {
     undefined, { enabled: !id });
   const detail = useApiData<ProgramDetail>('/programs/' + id, undefined, { enabled: !!id });
   const imports = useApiData<Record<number, number>>('/trajectories/programs', token ?? undefined, { enabled: !!token });
+  const favPrograms = useFavoritePrograms();
   const [busy, setBusy] = useState<number>();
   const [error, setError] = useState('');
 
@@ -34,6 +36,33 @@ export function AllTrajectories({ token, params, id, onCreated }: Props) {
     } finally {
       setBusy(undefined);
     }
+  }
+
+  function heartButton(program: Program) {
+    const marked = favPrograms.has(program.id);
+    return (
+      <button
+        type="button"
+        className="kb-heart"
+        aria-pressed={marked}
+        aria-label={marked ? 'Убрать из избранного' : 'В избранное'}
+        onClick={() => {
+    if (token) favPrograms.toggle(program.id);
+    else window.location.hash = loginLink();
+  }}
+>
+      <svg width="20" height="20" viewBox="0 0 24 24"
+        fill={marked ? 'currentColor' : 'none'}
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true">
+      <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+      </svg>
+    </button>
+
+    );
   }
 
   function action(program: Program) {
@@ -71,7 +100,10 @@ export function AllTrajectories({ token, params, id, onCreated }: Props) {
           </details>
         </div>
         <aside className="kb-box kb-side">
-          <h3>Программа обучения</h3>
+          <div className="kb-between">
+            <h3>Программа обучения</h3>
+            {heartButton(program)}
+          </div>
           <Meta item={program}/><Tags tags={program.tags}/>
           {feedback}{action(program)}
         </aside>
@@ -89,7 +121,10 @@ export function AllTrajectories({ token, params, id, onCreated }: Props) {
     {results?.length === 0 && <p>Программ с такими параметрами пока нет. <a href="#all">Сбросить фильтры</a></p>}
     <div className="kb-grid programs">
       {results?.map(p => <article key={p.id} className="kb-box kb-program">
-        <Meta item={p}/>
+        <div className="kb-between">
+          <Meta item={p}/>
+          {heartButton(p)}
+        </div>
         <h3><a href={'#program/' + p.id}>{p.title}</a></h3>
         <p>{p.description}</p>
         <div>Контентика</div>
